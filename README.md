@@ -9,7 +9,14 @@ HTTP-мост к Linux shell на **Keenetic / Entware**: один раз под
 
 ## Быстрая установка (opkg feed)
 
-На роутере (`exec sh`):
+На роутере (`exec sh`). Сначала HTTPS-wget (штатный BusyBox `wget` GitHub не качает):
+
+```sh
+opkg update
+opkg install wget-ssl ca-certificates
+```
+
+Потом feed:
 
 ```sh
 mkdir -p /opt/etc/opkg
@@ -21,6 +28,7 @@ opkg update
 opkg install keen-shell-bridge
 ```
 
+Если `opkg update` всё ещё ругается на https — проверь, что вызывается `/opt/bin/wget` (из `wget-ssl`), а не BusyBox.
 Проверка:
 
 ```sh
