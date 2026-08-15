@@ -1,0 +1,15 @@
+#!/bin/sh
+set -e
+chmod 755 /opt/share/keen-shell-bridge/keen_shell_bridge.py 2>/dev/null || true
+chmod 755 /opt/etc/init.d/S99keen-shell-bridge 2>/dev/null || true
+if [ ! -f /opt/etc/keen-shell-bridge.conf ]; then
+	cp -f /opt/share/keen-shell-bridge/keen-shell-bridge.conf /opt/etc/keen-shell-bridge.conf 2>/dev/null || true
+	chmod 600 /opt/etc/keen-shell-bridge.conf 2>/dev/null || true
+fi
+mkdir -p /opt/var/keen-shell-bridge /opt/var/log /opt/var/run
+if [ -x /opt/etc/init.d/S99keen-shell-bridge ]; then
+	/opt/etc/init.d/S99keen-shell-bridge start || true
+fi
+echo "keen-shell-bridge installed. Manage: /opt/etc/init.d/S99keen-shell-bridge {start|stop|status|restart|show}"
+echo "Change port: /opt/etc/init.d/S99keen-shell-bridge restart --port 8787"
+exit 0

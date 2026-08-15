@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.pyc
+.idea/
+.vscode/
+dist/
+build/
+*.ipk
+*.tar.gz
+.feed-work/

@@ -1,0 +1,5 @@
+#!/bin/sh
+if [ -x /opt/etc/init.d/S99keen-shell-bridge ]; then
+	/opt/etc/init.d/S99keen-shell-bridge stop || true
+fi
+exit 0

@@ -1,0 +1,11 @@
+Package: keen-shell-bridge
+Version: __VERSION__
+Depends: python3-light, python3-codecs
+Section: net
+Architecture: all
+Priority: optional
+Maintainer: keen-shell-bridge contributors
+Description: LAN-only HTTP bridge to Keenetic/Entware Linux shell
+ Provides a background service and HTTP API so LAN clients (and AI agents)
+ can run shell commands without fragile SSH + "exec sh" sessions.
+ Binds to LAN IP by default; rejects non-private clients.

@@ -1,0 +1,183 @@
+#!/bin/sh
+# Entware init script for keen-shell-bridge
+ENABLED=yes
+DESC="Keen Shell Bridge (LAN shell HTTP API)"
+PATH=/opt/sbin:/opt/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+BIN=/opt/share/keen-shell-bridge/keen_shell_bridge.py
+PIDFILE=/opt/var/run/keen-shell-bridge.pid
+LOGFILE=/opt/var/log/keen-shell-bridge.log
+STATEDIR=/opt/var/keen-shell-bridge
+CONF=/opt/etc/keen-shell-bridge.conf
+PYTHON=/opt/bin/python3
+
+# Defaults (overridden by conf / env / CLI)
+HOST=lan
+PORT=8787
+
+mkdir -p /opt/var/run /opt/var/log "$STATEDIR" /opt/etc
+
+load_conf() {
+	if [ -f "$CONF" ]; then
+		# shellcheck disable=SC1090
+		. "$CONF"
+	fi
+	# Env wins over conf
+	[ -n "$KEEN_BRIDGE_HOST" ] && HOST=$KEEN_BRIDGE_HOST
+	[ -n "$KEEN_BRIDGE_PORT" ] && PORT=$KEEN_BRIDGE_PORT
+}
+
+save_conf() {
+	umask 077
+	cat >"$CONF" <<EOF
+# keen-shell-bridge settings
+# HOST=lan  — bind router LAN IP only (recommended)
+# HOST=192.168.1.1 — explicit bind
+# PORT=8787
+HOST=$HOST
+PORT=$PORT
+EOF
+}
+
+parse_args() {
+	while [ $# -gt 0 ]; do
+		case "$1" in
+		--port)
+			PORT=$2
+			shift 2
+			;;
+		--port=*)
+			PORT=${1#--port=}
+			shift
+			;;
+		--host)
+			HOST=$2
+			shift 2
+			;;
+		--host=*)
+			HOST=${1#--host=}
+			shift
+			;;
+		*)
+			echo "Unknown option: $1"
+			echo "Usage: $0 {start|stop|restart|status|show} [--port N] [--host lan|IP]"
+			exit 1
+			;;
+		esac
+	done
+}
+
+is_running() {
+	if [ -f "$PIDFILE" ]; then
+		pid=$(cat "$PIDFILE" 2>/dev/null)
+		if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+			return 0
+		fi
+	fi
+	return 1
+}
+
+start() {
+	if [ "$ENABLED" != "yes" ]; then
+		echo "$DESC disabled (ENABLED!=yes)"
+		return 0
+	fi
+	if is_running; then
+		echo "$DESC already running (pid $(cat "$PIDFILE"))"
+		return 0
+	fi
+	if [ ! -x "$PYTHON" ]; then
+		echo "python3 not found at $PYTHON — install Entware python3"
+		return 1
+	fi
+	if [ ! -f "$BIN" ]; then
+		echo "missing $BIN — run install.sh first"
+		return 1
+	fi
+	save_conf
+	echo "Starting $DESC on ${HOST}:${PORT} (LAN-only clients) ..."
+	nohup "$PYTHON" "$BIN" --host "$HOST" --port "$PORT" --state-dir "$STATEDIR" \
+		>>"$LOGFILE" 2>&1 &
+	echo $! >"$PIDFILE"
+	sleep 1
+	if is_running; then
+		echo "$DESC started (pid $(cat "$PIDFILE"))"
+		echo "Config saved to $CONF"
+		return 0
+	fi
+	echo "$DESC failed to start — see $LOGFILE"
+	rm -f "$PIDFILE"
+	return 1
+}
+
+stop() {
+	if ! is_running; then
+		echo "$DESC not running"
+		rm -f "$PIDFILE"
+		return 0
+	fi
+	pid=$(cat "$PIDFILE")
+	echo "Stopping $DESC (pid $pid) ..."
+	kill "$pid" 2>/dev/null
+	i=0
+	while [ $i -lt 5 ]; do
+		kill -0 "$pid" 2>/dev/null || break
+		sleep 1
+		i=$((i + 1))
+	done
+	if kill -0 "$pid" 2>/dev/null; then
+		kill -9 "$pid" 2>/dev/null
+		sleep 1
+	fi
+	rm -f "$PIDFILE"
+	echo "$DESC stopped"
+	return 0
+}
+
+status() {
+	if is_running; then
+		echo "$DESC running (pid $(cat "$PIDFILE")) host=$HOST port=$PORT"
+		return 0
+	fi
+	echo "$DESC not running (configured host=$HOST port=$PORT)"
+	return 1
+}
+
+show() {
+	echo "conf:  $CONF"
+	echo "host:  $HOST"
+	echo "port:  $PORT"
+	if [ -f "$CONF" ]; then
+		echo "-----"
+		cat "$CONF"
+	fi
+}
+
+CMD=$1
+[ -n "$CMD" ] && shift
+
+load_conf
+parse_args "$@"
+
+case "$CMD" in
+start)
+	start
+	;;
+stop)
+	stop
+	;;
+restart)
+	stop
+	start
+	;;
+status)
+	status
+	;;
+show)
+	show
+	;;
+*)
+	echo "Usage: $0 {start|stop|restart|status|show} [--port N] [--host lan|IP]"
+	exit 1
+	;;
+esac
