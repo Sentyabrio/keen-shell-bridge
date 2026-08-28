@@ -57,6 +57,32 @@ opkg install keen-shell-bridge.ipk
 
 Конфиг: `/opt/etc/keen-shell-bridge.conf`
 
+## Keenetic: `/bin/sh` и режим `--session`
+
+На Keenetic **`/bin/sh` — это ndmc CLI**, а не обычный POSIX-shell. Для **oneshot** (`exec --wait "команда"`) этого хватает: bridge запускает `/bin/sh -c '…'`, и Entware-команды работают.
+
+**Session-режим** (`exec --session`) держит долгоживущий shell с pipe на stdin. ndmc в таком режиме сразу падает (`Cli::Main: failed to initialize`), job уходит в `session shell closed while job running`.
+
+Нужен Entware shell:
+
+```sh
+# разово при перезапуске
+KEEN_BRIDGE_SHELL=/opt/bin/sh /opt/etc/init.d/S99keen-shell-bridge restart
+
+# или постоянно — добавить в /opt/etc/keen-shell-bridge.conf и restart:
+export KEEN_BRIDGE_SHELL=/opt/bin/sh
+```
+
+Проверка session после перезапуска:
+
+```sh
+wget -qO- http://192.168.1.1:8787/health
+# с ПК:
+python pc/keenctl.py exec --session --wait "cd /opt && pwd"   # → /opt
+python pc/keenctl.py exec --session --wait "pwd"              # → /opt (cwd сохранился)
+python pc/keenctl.py session-reset
+```
+
 ## Клиент с ПК
 
 ```powershell

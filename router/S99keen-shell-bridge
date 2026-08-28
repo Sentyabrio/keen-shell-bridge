@@ -121,8 +121,9 @@ start() {
 	save_conf
 	echo "Starting $DESC on ${HOST}:${PORT} (LAN-only clients) ..."
 	: >"$LOGFILE.tmp"
-	nohup "$PYTHON" "$BIN" --host "$HOST" --port "$PORT" --state-dir "$STATEDIR" \
-		>>"$LOGFILE" 2>&1 &
+	# No `nohup` — BusyBox ash / minimal Entware installs often lack it.
+	"$PYTHON" "$BIN" --host "$HOST" --port "$PORT" --state-dir "$STATEDIR" \
+		>>"$LOGFILE" 2>&1 </dev/null &
 	echo $! >"$PIDFILE"
 	sleep 1
 	if is_running; then
