@@ -1,0 +1,18 @@
+# LF everywhere: scripts and configs run on Linux/routers, and Windows git
+# and WSL git must agree on what changed.
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.icns binary
+*.webp binary
+*.gz binary
+*.ipk binary
+*.dll binary
+*.exe binary

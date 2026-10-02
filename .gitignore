@@ -8,3 +8,7 @@ build/
 *.ipk
 *.tar.gz
 .feed-work/
+
+# One-off debug/transfer scripts for my own router — local only
+/pc/*
+!/pc/keenctl.py
